@@ -231,8 +231,8 @@
     };
 
     p.draw = function (ctx, cam) {
-      // invuln blink
-      if (this.invuln > 0 && !this.dead && Math.floor(this.animT / 3) % 2 === 0 && !this.won) return;
+      // invuln blink (skipped in sandbox god-mode, where invuln is held on permanently)
+      if (this.invuln > 0 && !this._god && !this.dead && Math.floor(this.animT / 3) % 2 === 0 && !this.won) return;
 
       let name = "chef_idle";
       const faceLeft = this.face < 0;

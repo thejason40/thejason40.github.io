@@ -291,4 +291,24 @@
 
   BB.LEVELS = LIST;
   BB.buildLevelData = (i) => LIST[i].builder();
+
+  // ---------------- Sandbox arena (dev/testing) ----------------
+  // A wide flat stage with a couple of ledges + a small staircase, so any enemy can be
+  // spawned and observed without playing through the game. Not part of the level list.
+  BB.sandboxDesc = function (world) {
+    world = ((((world || 1) - 1) % 4) + 4) % 4 + 1; // wrap into 1..4
+    return {
+      world, name: "SANDBOX", music: "world" + world, boss: false,
+      builder() {
+        const g = new Grid(52);
+        g.ground(0, 51, 12);          // full floor — no pits, so you never die to a gap
+        g.setSpawn(6, 11);
+        g.plat(15, 8, 5);             // a floating ledge
+        g.plat(27, 9, 4);             // a second, lower ledge
+        g.solid(38, 11, 2); g.solid(40, 10, 2); g.solid(42, 9, 2); // a little staircase
+        g.setGoal(50, 11);            // present but unused in sandbox
+        return g;
+      },
+    };
+  };
 })();

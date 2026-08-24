@@ -341,10 +341,11 @@
   }
 
   BB.Level = function (index) {
-    const desc = BB.LEVELS[index];
+    // accepts a numeric stage index OR a level descriptor object (used by the sandbox arena)
+    const desc = (index && typeof index === "object") ? index : BB.LEVELS[index];
     const g = desc.builder();
     const lv = {
-      index, desc, world: desc.world, name: desc.name, music: desc.music,
+      index: typeof index === "number" ? index : -1, desc, world: desc.world, name: desc.name, music: desc.music,
       isBoss: !!desc.boss,
       slippery: desc.world === 3, // Frosty Freezer ice physics
 
@@ -522,6 +523,16 @@
             BB.FX.impact(ebb.x + ebb.w / 2, ebb.y + ebb.h / 2, "#fffbe0");
           }
         }
+        // knock destroyable enemy projectiles (e.g. the homing fry-missile) out of the air
+        for (const bp of this.eprojectiles) {
+          if (bp.dead || !bp.destroyable) continue;
+          const hbx = bp.hitbox();
+          if (BB.M.rectsOverlap(hb.x, hb.y, hb.w, hb.h, hbx.x, hbx.y, hbx.w, hbx.h)) {
+            bp.burst ? bp.burst() : (bp.dead = true);
+            this.hitstop = BB.CFG.HITSTOP_SPATULA; this.shake = 3;
+            BB.emit("score", { amount: 25, x: bp.x, y: bp.y });
+          }
+        }
       } else {
         p._swingHits = null;
       }
@@ -564,6 +575,17 @@
             BB.FX.impact(ebb.x + ebb.w / 2, ebb.y + ebb.h / 2, BB.PAL.tomato);
             this.hitstop = BB.CFG.HITSTOP_TOMATO;
             this.shake = 3;
+            break;
+          }
+        }
+        // a tomato also swats a destroyable enemy projectile (e.g. the fry-missile) out of the air
+        if (!pr.dead) for (const bp of this.eprojectiles) {
+          if (bp.dead || !bp.destroyable) continue;
+          const hbx = bp.hitbox();
+          if (BB.M.rectsOverlap(pr.x, pr.y, pr.w, pr.h, hbx.x, hbx.y, hbx.w, hbx.h)) {
+            bp.burst ? bp.burst() : (bp.dead = true);
+            pr.splat(this); this.hitstop = BB.CFG.HITSTOP_TOMATO; this.shake = 3;
+            BB.emit("score", { amount: 25, x: bp.x, y: bp.y });
             break;
           }
         }

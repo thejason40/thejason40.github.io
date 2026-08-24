@@ -63,6 +63,68 @@
     };
   };
 
+  // ---- Grease trail: a hot puddle the fried egg oozes onto the floor. Deadly to touch,
+  //      it sizzles for ~1.8s then evaporates. Lives in eprojectiles (hits the chef on contact). ----
+  BB.GreaseTrail = function (x, y) {
+    return {
+      type: "greasetrail", x, y, w: 10, h: 4, dead: false, t: 0, life: 108,
+      hitbox() { return { x: this.x + 1, y: this.y + 1, w: this.w - 2, h: this.h - 1 }; },
+      update() { if (++this.t >= this.life) this.dead = true; },
+      draw(ctx, cam) {
+        const dx = Math.round(this.x - cam.x), dy = Math.round(this.y - cam.y);
+        const k = this.t / this.life, a = k > 0.7 ? (1 - (k - 0.7) / 0.3) : 1;
+        ctx.globalAlpha = a;
+        ctx.fillStyle = "#7a4e0a"; ctx.fillRect(dx, dy + 1, this.w, this.h - 1);   // dark rim
+        ctx.fillStyle = "#ff7a20"; ctx.fillRect(dx + 1, dy + 1, this.w - 2, 2);     // hot body
+        ctx.fillStyle = "#ffe14d";                                                   // sizzling bubbles
+        const b = (this.t >> 2) % 3;
+        ctx.fillRect(dx + 2 + b * 2, dy, 1, 1); ctx.fillRect(dx + this.w - 3 - b, dy, 1, 1);
+        ctx.globalAlpha = 1;
+      },
+    };
+  };
+
+  // ---- Fry-missile: a single fried potato the fry launches. It HOMES on the chef with a
+  //      limited turn rate (so a jump/juke can shake it), can be knocked out of the air with
+  //      the spatula or a tomato (destroyable), and fizzles after ~5s. Fair-play limits live in
+  //      the fry AI: one active at a time, a per-fry cap, and never fired at point-blank range. ----
+  BB.FryMissile = function (x, y) {
+    return {
+      type: "frymissile", destroyable: true, x, y, w: 7, h: 7,
+      vx: 0, vy: 0, dead: false, t: 0, life: 300, spin: 0, trail: [],
+      hitbox() { return { x: this.x, y: this.y, w: this.w, h: this.h }; },
+      update(level) {
+        this.t++;
+        const p = level.player;
+        const cx = this.x + this.w / 2, cy = this.y + this.h / 2;
+        const want = Math.atan2((p.y + p.h / 2 - 2) - cy, (p.x + p.w / 2) - cx);
+        let cur = this.t <= 1 ? want : Math.atan2(this.vy, this.vx);   // launch straight at the chef
+        let d = want - cur; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+        const maxTurn = 0.075;                                          // limited turn → juke-able
+        cur += Math.max(-maxTurn, Math.min(maxTurn, d));
+        const sp = 1.9; this.vx = Math.cos(cur) * sp; this.vy = Math.sin(cur) * sp;
+        this.trail.push({ x: cx, y: cy }); if (this.trail.length > 6) this.trail.shift();
+        this.x += this.vx; this.y += this.vy; this.spin += 0.4;
+        if (this.t > this.life || this.x < level.leftBound - 24 || this.x > level.pxWidth + 24 || this.y > level.pxHeight + 24) {
+          this.dead = true; BB.FX.poof(cx, cy, "#ffd85a");
+        }
+      },
+      burst() { if (this.dead) return; this.dead = true; BB.FX.poof(this.x + 3, this.y + 3, "#ffd85a"); BB.FX.spark(this.x + 3, this.y + 3, "#ff7a20"); BB.sfx && BB.sfx("defeat"); },
+      draw(ctx, cam) {
+        for (let i = 0; i < this.trail.length; i++) {
+          const tp = this.trail[i]; ctx.globalAlpha = (i / this.trail.length) * 0.4;
+          ctx.fillStyle = "#a06a10"; ctx.fillRect(Math.round(tp.x - cam.x - 1), Math.round(tp.y - cam.y - 1), 2, 2);
+        }
+        ctx.globalAlpha = 1;
+        ctx.save(); ctx.translate(Math.round(this.x + this.w / 2 - cam.x), Math.round(this.y + this.h / 2 - cam.y)); ctx.rotate(this.spin);
+        ctx.fillStyle = "#0d0a16"; ctx.fillRect(-2, -4, 4, 8);        // dark outline
+        ctx.fillStyle = "#e8b830"; ctx.fillRect(-1, -3, 2, 6);        // fry body
+        ctx.fillStyle = "#ffd85a"; ctx.fillRect(-1, -3, 1, 5);        // highlight
+        ctx.restore();
+      },
+    };
+  };
+
   const TYPES = {
     ketchup: {
       // Rolls/waddles: an upright bottle that rocks side-to-side as it trundles. Harmless baseline.
@@ -83,24 +145,36 @@
       frames: ["mustard"], gravity: true, edgeTurn: true,
       ai(e, level, player) {
         e.timer = (e.timer || 0) + 1;
-        const dx = (player.x + player.w / 2) - (e.x + e.w / 2);
-        const cycle = e.timer % 150;
-        if (cycle < 96) {                     // patrol
+        // World 1 keeps mustard simple and HONEST: a plain hopper — no ranged spit, and no
+        // ominous wind-up flash that leads nowhere. The ranged squirt is a world-2+ escalation.
+        if (level.world < 2) {
           e.vx = e.face * this.speed;
           if (e.onGround && (wallAhead(e, level, e.face) || !groundAhead(e, level, e.face))) e.face *= -1;
+          if (e.onGround && e.timer % 128 === 0) e.vy = -3.4;         // an occasional little hop
+          e.preHop = e.onGround && (e.timer % 128) >= 122;            // short pre-hop cue that pays off
           e.squirt = false;
-        } else if (cycle < 138) {             // plant + rear back (telegraph)
+          return;
+        }
+        // World 2+: patrol → rear back (telegraph) → SPIT an arcing blob, then a small hop.
+        const dx = (player.x + player.w / 2) - (e.x + e.w / 2);
+        const cycle = e.timer % 150;
+        if (cycle < 100) {                    // patrol
+          e.vx = e.face * this.speed;
+          if (e.onGround && (wallAhead(e, level, e.face) || !groundAhead(e, level, e.face))) e.face *= -1;
+          e.squirt = false; e.fired = false;
+        } else if (cycle < 130) {             // plant + rear back — telegraph (~0.5s)
           e.vx *= 0.5;
-          if (Math.abs(dx) < 130) e.face = dx < 0 ? -1 : 1; // aim at the chef
+          if (Math.abs(dx) < 140) e.face = dx < 0 ? -1 : 1; // aim at the chef
           e.preHop = true; e.squirt = true;
-        } else if (cycle === 138 && e.onGround) { // FIRE: hop, and (world 2+) spit an arcing blob
-          e.vy = -3.2; e.vx = e.face * 0.6;
-          if (level.world >= 2) {               // ranged spit is a world-2+ escalation; W1 mustard just hops
+        } else {                              // FIRE window: spit ONCE as soon as it's grounded
+          e.preHop = false; e.squirt = false;
+          if (!e.fired && e.onGround) {
+            e.fired = true;
+            e.vy = -2.6; e.vx = e.face * 0.5;
             level.eprojectiles.push(BB.MustardBlob(e.x + e.w / 2 - 2, e.y + 3, e.face));
             BB.sfx && BB.sfx("hit");
-          }
-          e.preHop = false;
-        } else { e.squirt = false; }
+          } else e.vx = e.face * this.speed * 0.6;
+        }
       },
     },
     pickle: {
@@ -178,24 +252,55 @@
       },
     },
     fry: {
+      // Skitters, and from mid-range launches a HOMING fry-missile you must jump/juke or knock
+      // out of the air. Fair-play limits: one missile active at a time, at most 2 per fry, a
+      // cooldown, and it never fires when you're point-blank (stay close to fight it melee).
       w: 9, h: 14, hp: 1, speed: 1.15, score: 100, sprite: "fry",
       frames: ["fry"], gravity: true, edgeTurn: true,
-      ai(e, level) {
-        e.vx = e.face * this.speed;
-        // jittery skitter (brief pauses make it readable, not a random battering ram)
+      ai(e, level, player) {
         e.timer = (e.timer || 0) + 1;
+        e.state = e.state || "skitter";
+        const dx = (player.x + player.w / 2) - (e.x + e.w / 2);
+        const dy = (player.y + player.h / 2) - (e.y + e.h / 2);
+        const dist = Math.hypot(dx, dy);
+        if (e.state === "aim") {                       // brief telegraph, then fire
+          e.vx *= 0.3; e.preHop = true;
+          if (e.timer - e.aimStart >= 22) {
+            e.preHop = false; e.state = "skitter";
+            if (dist > 58) {                           // abort if the chef rushed in during the wind-up
+              e.missilesFired = (e.missilesFired || 0) + 1;
+              e.cool = e.timer + 150;
+              level.eprojectiles.push(BB.FryMissile(e.x + e.w / 2 - 3, e.y + 1));
+              BB.sfx && BB.sfx("hit");
+            }
+          }
+          return;
+        }
+        // skitter movement (bursts + a short readable pause)
+        e.vx = e.face * this.speed;
         const ph = e.timer % 40;
-        if (ph < 26) e.vx *= (ph % 8 < 4 ? 1.15 : 1);   // skitter forward in bursts
-        else e.vx *= 0.15;                                // then a short readable pause
+        if (ph < 26) e.vx *= (ph % 8 < 4 ? 1.15 : 1);
+        else e.vx *= 0.15;
         if (e.onGround && (wallAhead(e, level, e.face) || !groundAhead(e, level, e.face))) e.face *= -1;
+        // decide to launch: mid-range only, one at a time, capped, off cooldown, roughly level
+        const activeMissile = level.eprojectiles.some((b) => b.type === "frymissile" && !b.dead);
+        if (level.world >= 2 && e.onGround && !activeMissile && (e.missilesFired || 0) < 2 &&
+            e.timer >= (e.cool || 0) && dist > 62 && dist < 190 && Math.abs(dy) < 64) {
+          e.state = "aim"; e.aimStart = e.timer;
+          e.face = dx < 0 ? -1 : 1;
+        }
       },
     },
     egg: {
+      // Oozes a hot GREASE TRAIL onto the floor as it crawls — a deadly patch that lingers
+      // ~1.8s then evaporates, so the ground it just crossed stays dangerous for a moment.
       w: 11, h: 11, hp: 2, speed: 0.35, score: 150, sprite: "egg",
       frames: ["egg"], gravity: true, edgeTurn: true,
       ai(e, level) {
         e.vx = e.face * this.speed;
         if (e.onGround && (wallAhead(e, level, e.face) || !groundAhead(e, level, e.face))) e.face *= -1;
+        e.timer = (e.timer || 0) + 1;
+        if (e.onGround && e.timer % 20 === 0) level.eprojectiles.push(BB.GreaseTrail(e.x + e.w / 2 - 5, e.y + e.h - 4));
       },
     },
   };
