@@ -102,6 +102,7 @@
   window.addEventListener("keydown", (e) => {
     if (e.repeat) return;
     if (SM.curName !== "sandbox") {
+      if (SM.curName === "nameentry") return;   // digits type initials here, not the unlock code
       // watch for the unlock code anywhere in the game — digits only, so normal play never triggers it
       const d = digitOf(e.code);
       if (d == null) return;

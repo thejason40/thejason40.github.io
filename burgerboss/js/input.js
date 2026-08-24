@@ -14,13 +14,13 @@
   const KEYMAP = {
     ArrowLeft: "left", KeyA: "left",
     ArrowRight: "right", KeyD: "right",
-    ArrowUp: "up", KeyW: "up",
+    ArrowUp: "up",
     ArrowDown: "down", KeyS: "down",
-    KeyZ: "jump", Space: "jump", KeyK: "jump",
+    KeyZ: "jump", Space: "jump", KeyK: "jump", KeyW: "jump", // W = jump (WASD scheme)
     KeyX: "attack", KeyJ: "attack",
     KeyC: "throw", KeyL: "throw",
     Enter: "start",
-    Escape: "pause", KeyP: "pause",
+    KeyP: "pause", // (Esc is left unmapped so it natively EXITS fullscreen without also pausing)
   };
 
   // When attract/demo is driving, `override` holds a synthetic held-state.
@@ -73,6 +73,46 @@
 
   // Any tap on the game canvas counts as "start"/"anykey" for menus on mobile.
   BB.canvas.addEventListener("pointerdown", () => BB.emit("anykey"));
+
+  // ---- Mouse (desktop alternate: left click = spatula, right click = throw tomato) ----
+  // Bound to the whole game area so the CRT / scanline overlays don't swallow the click.
+  const mouseArea = document.getElementById("screen-wrap") || BB.canvas;
+  mouseArea.addEventListener("mousedown", (e) => {
+    if (e.button === 0) down.attack = true;
+    else if (e.button === 2) { down.throw = true; e.preventDefault(); }
+    else return;
+    BB.emit("anykey");
+  });
+  // release anywhere (you might drag off the canvas before letting go)
+  window.addEventListener("mouseup", (e) => {
+    if (e.button === 0) down.attack = false;
+    else if (e.button === 2) down.throw = false;
+  });
+  // stop the browser context menu so right-click is usable in-game
+  mouseArea.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  // ---- Fullscreen toggle: F enters/exits; Esc also exits (native browser behaviour) ----
+  const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  function toggleFullscreen() {
+    const t = document.getElementById("cabinet") || document.documentElement;
+    try {
+      let r;
+      if (fsElement()) r = (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else r = (t.requestFullscreen || t.webkitRequestFullscreen).call(t);
+      if (r && r.catch) r.catch(() => {});
+    } catch (err) {}
+  }
+  window.addEventListener("keydown", (e) => {
+    // don't hijack F while typing high-score initials
+    if (e.code === "KeyF" && !e.repeat && !(BB.SM && BB.SM.curName === "nameentry")) {
+      e.preventDefault();
+      toggleFullscreen();
+    }
+  });
+  // re-fit the canvas when fullscreen turns on/off
+  const refit = () => BB.fit && BB.fit();
+  document.addEventListener("fullscreenchange", refit);
+  document.addEventListener("webkitfullscreenchange", refit);
 
   // ---- Frame API ----
   // Snapshot at start of each update; call BB.input.begin() then read.
