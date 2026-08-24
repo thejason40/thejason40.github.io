@@ -1,0 +1,125 @@
+/* Burger Boss — arcade cabinet shell + CRT presentation */
+* { margin:0; padding:0; box-sizing:border-box; }
+:root{
+  --bezel:#0a0710;
+  --bezel2:#1a1230;
+  --glow:#ff3b30;
+}
+html,body{
+  width:100%; height:100%;
+  background:#05040a;
+  overflow:hidden;
+  font-family:"Courier New",monospace;
+  color:#fff;
+  -webkit-user-select:none; user-select:none;
+  -webkit-touch-callout:none;
+  touch-action:none;
+  overscroll-behavior:none;
+}
+#cabinet{
+  position:fixed; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  flex-direction:column;
+  background:
+    radial-gradient(120% 80% at 50% -10%, #241a44 0%, #0a0713 55%, #05040a 100%);
+}
+#screen-wrap{
+  position:relative;
+  /* size set by JS to keep integer-ish scale & 256:240 aspect */
+  image-rendering:pixelated;
+  image-rendering:crisp-edges;
+  box-shadow:
+    0 0 0 6px #0c0916,
+    0 0 0 12px #17102b,
+    0 0 40px 10px rgba(255,59,48,0.08),
+    0 18px 60px rgba(0,0,0,0.7);
+  border-radius:14px;
+  overflow:hidden;
+  background:#000;
+}
+#game, #crt, #scanlines{
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  display:block;
+}
+#game{
+  image-rendering:pixelated;
+  image-rendering:crisp-edges;
+  z-index:1;
+}
+#crt{ z-index:2; mix-blend-mode:screen; opacity:0.0; pointer-events:none; }
+#scanlines{
+  z-index:3; pointer-events:none;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0,0,0,0) 0px,
+      rgba(0,0,0,0) 2px,
+      rgba(0,0,0,0.16) 3px,
+      rgba(0,0,0,0.16) 4px);
+  /* subtle vignette + curvature feel */
+  box-shadow:
+    inset 0 0 60px 12px rgba(0,0,0,0.55),
+    inset 0 0 20px 4px rgba(0,0,0,0.4);
+  mix-blend-mode:multiply;
+  opacity:0.9;
+}
+
+/* ---- Boot overlay ---- */
+#boot{
+  position:fixed; inset:0; z-index:50;
+  display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(80% 60% at 50% 40%, #1a1030 0%, #05040a 100%);
+}
+#boot.hide{ display:none; }
+.boot-inner{ text-align:center; }
+.boot-logo{
+  font-weight:900; font-size:min(14vw,86px); letter-spacing:2px;
+  color:#ff3b30;
+  text-shadow:
+    3px 3px 0 #7a0f0a,
+    6px 6px 0 #3a0705,
+    0 0 24px rgba(255,59,48,0.55);
+  -webkit-text-stroke:2px #2a0603;
+}
+#startbtn{
+  margin-top:28px;
+  font-family:inherit; font-weight:800; letter-spacing:3px;
+  font-size:min(5vw,26px);
+  color:#ffe14d; background:#12203a;
+  border:3px solid #ffe14d; border-radius:8px;
+  padding:14px 30px; cursor:pointer;
+  box-shadow:0 0 18px rgba(255,225,77,0.35);
+  animation:blink 1.1s steps(1) infinite;
+}
+@keyframes blink{ 50%{ opacity:0.35; } }
+.boot-hint{ margin-top:22px; font-size:13px; line-height:1.6; color:#9aa3c0; }
+
+/* ---- Touch controls ---- */
+#touch{ display:none; }
+body.touch #touch{
+  display:flex; position:fixed; left:0; right:0; bottom:0; z-index:40;
+  justify-content:space-between; align-items:flex-end;
+  padding:14px 18px calc(14px + env(safe-area-inset-bottom));
+  pointer-events:none;
+}
+#dpad, #abtns{ pointer-events:auto; display:flex; gap:14px; align-items:flex-end; }
+#abtns{ align-items:center; }
+.tbtn{
+  -webkit-tap-highlight-color:transparent;
+  font-family:inherit; font-size:26px; font-weight:800;
+  width:72px; height:72px; border-radius:50%;
+  border:3px solid rgba(255,255,255,0.35);
+  background:rgba(30,24,54,0.55);
+  color:#fff; backdrop-filter:blur(2px);
+  display:flex; align-items:center; justify-content:center;
+  touch-action:none;
+}
+.tbtn:active, .tbtn.on{ background:rgba(255,59,48,0.55); transform:scale(0.94); }
+.tb-jmp{ width:88px; height:88px; background:rgba(40,120,220,0.4); }
+.tb-atk{ background:rgba(240,180,40,0.4); }
+.tb-thr{ background:rgba(220,60,50,0.4); }
+
+@media (max-width:520px){
+  #screen-wrap{ border-radius:8px; }
+}

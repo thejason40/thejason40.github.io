@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100b1a">
+<title>Burger Boss</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="cabinet">
+    <div id="screen-wrap">
+      <canvas id="game" width="256" height="240"></canvas>
+      <canvas id="crt" width="512" height="480" aria-hidden="true"></canvas>
+      <div id="scanlines" aria-hidden="true"></div>
+    </div>
+
+    <!-- Touch controls: hidden on desktop, shown on coarse pointers -->
+    <div id="touch" aria-hidden="true">
+      <div id="dpad">
+        <button class="tbtn" data-btn="left"  aria-label="Left">◄</button>
+        <button class="tbtn" data-btn="right" aria-label="Right">►</button>
+      </div>
+      <div id="abtns">
+        <button class="tbtn tb-atk" data-btn="attack" aria-label="Spatula">🍳</button>
+        <button class="tbtn tb-jmp" data-btn="jump"   aria-label="Jump">▲</button>
+        <button class="tbtn tb-thr" data-btn="throw"  aria-label="Throw tomato">🍅</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="boot">
+    <div class="boot-inner">
+      <div class="boot-logo">BURGER&nbsp;BOSS</div>
+      <button id="startbtn">PRESS&nbsp;START</button>
+      <p class="boot-hint">Keyboard: ← → move · Z jump · X spatula · C throw · Enter start<br>Touch: on-screen pad</p>
+    </div>
+  </div>
+
+  <!-- Load order matters (classic scripts, shared BB namespace) -->
+  <script src="js/core.js?v=3"></script>
+  <script src="js/audio.js?v=3"></script>
+  <script src="js/input.js?v=3"></script>
+  <script src="js/palette.js?v=3"></script>
+  <script src="js/sprites.js?v=3"></script>
+  <script src="js/tiles.js?v=3"></script>
+  <script src="js/particles.js?v=3"></script>
+  <script src="js/combat.js?v=3"></script>
+  <script src="js/player.js?v=3"></script>
+  <script src="js/enemies.js?v=3"></script>
+  <script src="js/bosses.js?v=3"></script>
+  <script src="js/levels.js?v=3"></script>
+  <script src="js/level.js?v=3"></script>
+  <script src="js/hud.js?v=3"></script>
+  <script src="js/scores.js?v=3"></script>
+  <script src="js/states.js?v=3"></script>
+  <script src="js/dev.js?v=3"></script>
+  <script src="js/main.js?v=3"></script>
+</body>
+</html>

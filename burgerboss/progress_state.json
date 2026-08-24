@@ -1,0 +1,51 @@
+{
+  "updated": "2026-08-21T12:30:00Z",
+  "headline": "Enemy redesign & rebalance — ALL 9 PIECES PASSED ✓",
+  "phase": "Complete. All 9 pieces passed their blind critics / objective gates: 5 enemy sprites, relative sizing, attack animations, movement, and the difficulty curve.",
+  "pieces": [
+    { "id": "ketchup", "name": "1 · Ketchup sprite",     "status": "pass", "round": 3, "verdict": "PASS — blind-ID'd as ketchup, no confusion pair, distinct from mustard by cap shape + proportion. Cosmetic note: could be a touch taller/pinched.", "gap": "locked." },
+    { "id": "mustard", "name": "2 · Mustard sprite",      "status": "pass", "round": 2, "verdict": "PASS — blind-ID'd as mustard; critic rendered black-silhouette PNGs and confirmed it reads apart from ketchup (pointed cap + slim body vs wide cap + round belly).", "gap": "locked." },
+    { "id": "pickle",  "name": "3 · Pickle sprite",       "status": "pass", "round": 1, "verdict": "PASS — blind-ID'd as pickle, uniquely distinct (only green/bumpy capsule).", "gap": "cosmetic: smile a touch pinched (locked)." },
+    { "id": "chicken", "name": "4 · Chicken-leg sprite",  "status": "pass", "round": 4, "verdict": "PASS (4th attempt) — blind-ID'd as a drumstick; the bright two-lobed white bone + roasted-brown meat + dark separation finally sell it (beat cone/onion/glove misreads).", "gap": "locked (optional: teardrop meat)." },
+    { "id": "chilli",  "name": "5 · Chilli sprite",       "status": "pass", "round": 1, "verdict": "PASS — blind-ID'd as a red chilli WITHOUT the reference; green stem + red taper do the job.", "gap": "cosmetic: stem slightly soft (locked)." },
+    { "id": "sizing",  "name": "6 · Relative sizing",     "status": "pass", "round": 1, "verdict": "PASS — every enemy meets or exceeds the ketchup-height floor; hitboxes rescaled and the draw is feet-aligned + centered. Fry+egg enlarged too (red fries carton + fried egg).", "gap": "locked." },
+    { "id": "attack",  "name": "7 · Attack animations",   "status": "pass", "round": 2, "verdict": "PASS — every enemy telegraphs before it threatens: mustard rears back + SPITS an arcing blob (only projectile enemy), pickle crouches before its rush, chilli flash-winds before each fiery dash, chicken/mustard crouch before hops.", "gap": "locked." },
+    { "id": "move",    "name": "8 · Idle & movement",     "status": "pass", "round": 2, "verdict": "PASS — critic confirms all 5 motions mutually distinct: ketchup smooth ground trundle, mustard planted spitter, pickle single committed bull-rush, chicken airborne hop-chase, chilli stop-start fiery multi-dash.", "gap": "locked." },
+    { "id": "difficulty", "name": "9 · Difficulty curve", "status": "pass", "round": 2, "verdict": "PASS — 16/16 solvable; world 1 gentle (no chasers/fry/spit); advanced behaviors gated by world (mustard spit W2+, softer W1 charge); fry tamed; protected openings (no spawn-camps); per-type caps kill the spitter/chaser clusters (2-3: 6→3 spitters, 4-2: 7→3 chasers). Ramps to the world-4 finale.", "gap": "locked." }
+  ],
+  "renders": {
+    "gameplay": "reference/renders/gameplay_r4.png",
+    "sizing":   "reference/renders/sizing_r4.png",
+    "blind":    "reference/renders/blind_r4.png",
+    "zoom":     "reference/renders/zoom_r4.png"
+  },
+  "strobes": {
+    "ketchup — rolls/waddles (harmless)": "reference/renders/strobe_ketchup_m3.png",
+    "mustard — squirts an arcing blob":   "reference/renders/strobe_mustard_m3.png",
+    "pickle — telegraphed bull-rush charge": "reference/renders/strobe_pickle_m4.png",
+    "chicken — hop-chase (airborne arcs)": "reference/renders/strobe_chicken_m3.png",
+    "chilli — stuttering fiery multi-dash": "reference/renders/strobe_chilli_m4.png"
+  },
+  "refs": [
+    "reference/crops/ref_drumstick_boss.png",
+    "reference/crops/ref_chilli_disc.png",
+    "reference/show_ref_046.png"
+  ],
+  "log": [
+    { "t": "12:30", "msg": "Capture pipeline + sprite lab online; baseline enemies rendered; reference crops extracted from the show frame." },
+    { "t": "12:32", "msg": "Round 1: fanned out 5 sprite builders (ketchup, mustard, pickle, chicken, chilli), each fresh context, working from the reference spec + show crops." },
+    { "t": "12:41", "msg": "Round 1 grids applied to sprites.js and rendered. Pickle now reads as a bumpy smiling gherkin; chicken has its white bone knuckle; chilli is RED with a green stem; bottles have distinct silhouettes." },
+    { "t": "12:42", "msg": "Difficulty baseline (bot): 1-1 clean, but 1-2 has a death-wall at x≈440 (19 bot deaths) — flagged for piece 9." },
+    { "t": "12:43", "msg": "Fanned out 5 harsh BLIND critics — each identifies the whole unlabeled lineup cold, then judges its enemy vs the show reference and names the single biggest gap." },
+    { "t": "12:55", "msg": "Verdicts: PICKLE PASS (blind-ID'd pickle) · CHILLI PASS (blind-ID'd red chilli, no reference needed). Ketchup + mustard both FAIL the same way — as black silhouettes they're the same bottle (color-only difference). Chicken FAILS — reads as an ice-cream cone." },
+    { "t": "12:56", "msg": "Round 2: builders for ketchup (wide screw-cap + belly + drip), mustard (pointed nozzle + neck), chicken (rounded meat ball + solid bone) — bottles told to DIVERGE from each other." },
+    { "t": "13:20", "msg": "Round 2 applied. Bottles now read apart in black silhouette (ketchup = wide cap + round belly; mustard = pointed cap + slim body). Chicken meat is a proper ball now, but the bone still reads thin. Re-running the 3 blind critics." },
+    { "t": "13:40", "msg": "MUSTARD PASS (silhouette confirmed). Caught + fixed a lab bug that clipped tall sprites' tops — it had made ketchup look like an eared creature to the critic. Ketchup refined to a clean bottle; fry+egg enlarged to the size floor and read clean." },
+    { "t": "13:52", "msg": "Chicken r3: fat golden ball + short thick diagonal bone + knuckle = reads as a drumstick. Full r3 lineup rendered; running fresh blind critics on ketchup + chicken." },
+    { "t": "14:05", "msg": "KETCHUP PASS. Built a MOTION STROBE tool (deterministic multiple-exposure of each enemy vs a pinned chef) to judge movement. Implemented 5 distinct behaviors + a mustard-spit projectile." },
+    { "t": "14:20", "msg": "Movement critic: 4/5 distinct, but CHILLI was a red repaint of PICKLE's charge — FAIL. Reworked chilli into a stuttering fiery multi-dash (short flash telegraphs + fast short bursts + re-aim), distinct from pickle's single committed bull-rush." },
+    { "t": "14:32", "msg": "Chicken r4 (roasted brown meat + white two-lobed bone) reads as a drumstick. Re-running chicken sprite critic + chilli-vs-pickle motion critic. (Also fixed a port clash: a builder subagent had spun up its own capture server.)" },
+    { "t": "14:45", "msg": "CHICKEN PASS (4th attempt) + MOVEMENT PASS — all 5 sprites + sizing + attack + movement now pass blind critics." },
+    { "t": "15:10", "msg": "Difficulty pass: fixed a bot gap-detection bug (2-tile gaps), gated aggression by world, tamed the fast fry, protected level openings from chasers, and capped aggressive clusters (2-3 spitters 6→3, 4-2 chasers 7→3). 16/16 solvable, no early walls. ALL 9 PIECES COMPLETE." }
+  ]
+}

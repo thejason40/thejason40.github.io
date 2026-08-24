@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Burger Boss — Build Progress</title>
+<style>
+  :root{
+    --bg:#0b0714; --panel:#150f26; --panel2:#1d1533; --ink:#f2eee6;
+    --muted:#9a93b8; --red:#e8231a; --gold:#ffe14d; --cyan:#7fe3ff; --green:#5fd47a;
+    --line:#2a2044;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(120% 80% at 50% -10%,#241a44,#0b0714 60%);
+    color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif;line-height:1.5}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+  h1{font-family:"Courier New",monospace;font-weight:900;letter-spacing:1px;margin:0 0 4px;
+    color:var(--red);text-shadow:2px 2px 0 #7a0f0a,4px 4px 0 #3a0705;font-size:38px}
+  .sub{color:var(--muted);margin:0 0 24px;font-size:14px}
+  .grid{display:grid;gap:18px}
+  .cards{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:2px;color:var(--gold);margin:0 0 12px}
+  .shot{background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .shot img{display:block;width:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+  .shot .cap{padding:8px 10px;font-size:12px;color:var(--muted)}
+  .status li{list-style:none;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px;
+    display:flex;justify-content:space-between;gap:10px}
+  .status li:last-child{border:0}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:700}
+  .ok{background:rgba(95,212,122,.16);color:var(--green)}
+  .wip{background:rgba(255,225,77,.16);color:var(--gold)}
+  .todo{background:rgba(154,147,184,.16);color:var(--muted)}
+  .metrics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .metric{background:var(--panel2);border-radius:8px;padding:10px 12px}
+  .metric .v{font-family:"Courier New",monospace;font-size:20px;font-weight:800;color:var(--cyan)}
+  .metric .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .verdict{background:var(--panel2);border-left:3px solid var(--gold);border-radius:6px;
+    padding:10px 12px;margin:8px 0;font-size:14px}
+  .verdict .w{color:var(--gold);font-weight:700}
+  .play{display:inline-block;margin-top:6px;background:var(--red);color:#fff;text-decoration:none;
+    font-weight:800;padding:10px 18px;border-radius:8px;font-family:"Courier New",monospace;
+    letter-spacing:1px}
+  .row{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;align-items:start}
+  @media(max-width:760px){.row{grid-template-columns:1fr}}
+  code{background:#0006;padding:1px 5px;border-radius:4px;color:var(--cyan);font-size:13px}
+  .worlds{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .world{border-radius:10px;padding:12px;border:1px solid var(--line)}
+  .w1{background:linear-gradient(160deg,#2a4a8c33,#0000)}
+  .w2{background:linear-gradient(160deg,#5a5a6a33,#0000)}
+  .w3{background:linear-gradient(160deg,#8ad0f033,#0000)}
+  .w4{background:linear-gradient(160deg,#ff5a1a33,#0000)}
+  .world h3{margin:0 0 4px;font-size:15px}
+  .world .t{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>BURGER&nbsp;BOSS</h1>
+  <p class="sub">Build progress dashboard · side-scrolling action platformer · all sprites/audio generated in code · updated <span id="date"></span></p>
+
+  <div class="row">
+    <div class="panel">
+      <h2>Where it stands</h2>
+      <p style="margin:0 0 10px">A complete, crash-free playthrough exists: <b>16 stages across 4 worlds + 4 bosses</b>, ending with the rescue of Princess Mayonnaise. Title, attract/demo mode, high-score table with name entry, touch + keyboard, and CRT presentation are all in.</p>
+      <a class="play" href="index.html">▶ PLAY CURRENT BUILD</a>
+    </div>
+    <div class="panel">
+      <h2>Build status</h2>
+      <ul class="status" style="margin:0;padding:0">
+        <li>Engine · fixed 60Hz loop <span class="badge ok">done</span></li>
+        <li>Player feel (accel/skid/jump/coyote) <span class="badge ok">tuned v1</span></li>
+        <li>Spatula + tomato combat <span class="badge ok">done</span></li>
+        <li>Enemy roster (7 foods) <span class="badge ok">done</span></li>
+        <li>Bosses (4) <span class="badge ok">distinct sprites/arenas/patterns</span></li>
+        <li>Levels (12 + 4 boss) <span class="badge ok">hazards + ice physics</span></li>
+        <li>Chiptune (theme/world) <span class="badge ok">4 themes + boss</span></li>
+        <li>Title / attract / hi-score <span class="badge ok">done</span></li>
+        <li>Touch controls <span class="badge ok">done</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:18px">
+    <h2>Feel metrics (measured from the running build)</h2>
+    <div class="metrics">
+      <div class="metric"><div class="v">61px</div><div class="k">full jump (3.8 tiles)</div></div>
+      <div class="metric"><div class="v">16px</div><div class="k">tap hop (variable)</div></div>
+      <div class="metric"><div class="v">6.1</div><div class="k">run-jump gap (tiles)</div></div>
+      <div class="metric"><div class="v">~7f</div><div class="k">coyote time</div></div>
+      <div class="metric"><div class="v">7f</div><div class="k">jump buffer</div></div>
+      <div class="metric"><div class="v">6f</div><div class="k">accel to walk cap</div></div>
+      <div class="metric"><div class="v">4/6f</div><div class="k">hitstop spatula/tomato</div></div>
+      <div class="metric"><div class="v">60</div><div class="k">locked update Hz</div></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:18px">
+    <h2>The four worlds</h2>
+    <div class="worlds">
+      <div class="world w1"><h3>1 · Dinertown</h3><div class="t">City. Ketchup, mustard, pickle. Boss: The Big Squeeze.</div></div>
+      <div class="world w2"><h3>2 · Patty Plant</h3><div class="t">Food factory. + Fry, egg, chicken. Boss: General Grinder.</div></div>
+      <div class="world w3"><h3>3 · Frosty Freezer</h3><div class="t">Icy. Slick footing, snow. Boss: Brain Freeze.</div></div>
+      <div class="world w4"><h3>4 · Magma Grill</h3><div class="t">Fiery cave. Chilli + lava. Boss: Lord Habanero.</div></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:18px">
+    <h2>Screens</h2>
+    <div class="grid cards">
+      <div class="shot"><img src="img/v6_title.png"><div class="cap">Title — red bubble logo, attract-ready</div></div>
+      <div class="shot"><img src="img/v6_00_1_1.png"><div class="cap">World 1 — Dinertown (sun, festival bunting, layered skyline)</div></div>
+      <div class="shot"><img src="img/w6_flip.png"><div class="cap">Signature move — air patty-flip somersault (neon BURGER behind)</div></div>
+      <div class="shot"><img src="img/w7_w2.png"><div class="cap">World 2 — Patty Plant (catwalk, furnace glows, patty conveyor, presses, riveted floor)</div></div>
+      <div class="shot"><img src="img/v6_08_3_1.png"><div class="cap">World 3 — Frosty Freezer (moon, mountains, pines, slick ice)</div></div>
+      <div class="shot"><img src="img/v6_12_4_1.png"><div class="cap">World 4 — Magma Grill (lava falls, glowing cracks)</div></div>
+      <div class="shot"><img src="img/v6_03_1_BOSS.png"><div class="cap">Boss 1 — The Big Squeeze (giant ketchup, kitchen)</div></div>
+      <div class="shot"><img src="img/v6_07_2_BOSS.png"><div class="cap">Boss 2 — General Grinder (giant mustard, factory)</div></div>
+      <div class="shot"><img src="img/v6_11_3_BOSS.png"><div class="cap">Boss 3 — Brain Freeze (floating ice-cream cone, freezer)</div></div>
+      <div class="shot"><img src="img/v6_15_4_BOSS.png"><div class="cap">Boss 4 — Lord Habanero (giant chilli, grill cave)</div></div>
+      <div class="shot"><img src="img/v6_ending.png"><div class="cap">Ending — Princess Mayonnaise saved</div></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:18px">
+    <h2>Critic verdicts (blind, vs the NES bar)</h2>
+    <div id="verdicts">
+      <div class="verdict"><span class="w">Wave 1 critic (blind):</span> biggest gap = <b>spatula had no signature verb</b>; identity FAIL = <b>World 1 read as SMB 1-1</b> (clouds, brown ground/hills, coin-like pickup, hidden P-meter boost); chef read as a burger-stack; boss too small &amp; burger-like; World 2 muddy; HUD hearts implied health.</div>
+      <div class="verdict"><span class="w">Wave 2 fixes shipped:</span> ① signature <b>air patty-flip pogo</b> (bounce + chain off enemies/bosses). ② De-SMB World 1 — dusk city, diner awnings/neon/streetlamps, cool buildings vs warm brick, stars not clouds, red tomato pickup. ③ Chef gets a hard 1px outline + neckerchief. ④ Boss rebuilt as a big ketchup bottle in a tiled kitchen arena. ⑤ World 2 repalette (steel + orange). ⑥ Enemy outlines + chilli pre-dash flash. ⑦ HUD: chef-head lives + tomato ammo. ⑧ Snappier fall, visible run-boost, tomato spin-trail, 4 distinct world themes.</div>
+      <div class="verdict"><span class="w">Wave 2 critic (blind):</span> biggest gap = <b>the pogo had no visual state</b> (invisible signature move); one real lift = <b>World 1 ground = SMB brick texture</b>; boss HP bar not reading; World 1 too murky/sparse; enemies small; two boss arenas were palette-swapped clones.</div>
+      <div class="verdict"><span class="w">Wave 3 fixes shipped:</span> ① pogo + spatula made unmistakable — downward spatula thrust pose, impact stars, swing-arc smear. ② Boss HP bar rebuilt: framed, segmented, one tick per HP. ③ World 1 ground retextured to diner paving (kills the last SMB tell) + golden-hour warm palette + denser diner props (awnings, neon, lamps, steam). ④ All four bosses get bespoke big sprites (ketchup / mustard / ice chunk / chilli) + dark outlines. ⑤ Four structurally-distinct boss arenas (diner kitchen / factory gears+conveyor / freezer icicles / grill-cave flames). ⑥ Pre-hop telegraph flash on hopping enemies + enemy outlines. ⑦ Slick ice physics in World 3.</div>
+      <div class="verdict"><span class="w">Whole-game consistency pass (fresh agent, all 16 stages):</span> generated Worlds 2/3 were sparse &amp; same-y with per-stage backgrounds that didn't vary; a mid-game difficulty valley (x-3 easier than x-1); <b>Brain Freeze wasn't a food</b> (ghost blob); World 2 boss arena read like a stage; enemy contrast weak on gray floors.</div>
+      <div class="verdict"><span class="w">Wave 4 fixes shipped:</span> ① new fairness-guaranteed chunk generator (gaps always jumpable, escalates 1→2→3 per world, tighter on ice). ② Per-stage background motifs (factory tanks/chains/gears · ice icicles/crystals · cave stalactite density) so 2-1≠2-2≠2-3. ③ Brain Freeze reskinned as a floating <b>ice-cream cone</b> — all 4 bosses are now foods. ④ Fixed a latent bug where hazard tiles (lava/goo/grease) were never being placed — hazards are now live. ⑤ World 1-3 given a climactic gauntlet. ⑥ Ambient particles unified across all worlds. Verified: no errors, full 16-stage playthrough reaches the ending, all stages completable, jump/coyote feel unchanged.</div>
+      <div class="verdict"><span class="w">Wave 4 critic (convergence check):</span> "mechanically converged — feel is greats-tier"; but the biggest gap became <b>environment art: flat, sparse, single-layer backdrops with dead upper frame, worst in World 2</b>. Plus W4 red-on-red enemy readability, an SMB "THANK YOU MARIO"-cadence ending line, and the pogo impact reading too quiet.</div>
+      <div class="verdict"><span class="w">Wave 5 fixes shipped:</span> ① <b>Dense multi-layer backdrops for all 4 worlds, filling the dead frame</b> — W1 sun + festival bunting + 3 skylines; W2 machine housings w/ furnace glow + overhead catwalk + hanging patty-stacks; W3 moon + 3 mountain layers + snowy pines; W4 lava-falls + glowing cracks + rock columns + layered stalactites. ② Chilli brightened to orange (readable on magma). ③ Ending line reworded off the SMB cadence. ④ Pogo juice: bigger impact star + squash-and-stretch on the bounced foe + more hitstop/shake. ⑤ Red hatband brands the chef silhouette. Verified: no errors, full playthrough to ending, boss defeatable by pogo, jump feel unchanged.</div>
+      <div class="verdict" style="border-left-color:#5fd47a"><span class="w" style="color:#5fd47a">Wave 5 critic (blind convergence) — CLEARED THE BAR:</span> "Yes — it clears the bar. A blind viewer could not dismiss this as amateur or as a clone." Environment-depth gap <b>closed</b> in all four worlds; identity-tell check <b>clean</b> (no single game owns the feel; the pogo is intended DuckTales homage, reskinned). Remaining ceiling toward top-shelf: burger-specific <i>character/set-dressing</i> — called polish, not structural.</div>
+      <div class="verdict"><span class="w">Wave 6 (character pass):</span> ① neon <b>BURGER</b> rooftop sign + condiment shelf in the diner-kitchen boss room. ② World 2 now reads as a <b>burger</b> factory — background patty conveyor + stamping presses. ③ the pogo now rotates into a full <b>somersault flip</b> (closes the critic's one identity caveat — reads as a flip, not a down-poke). ④ enlarged the ending reunion so Princess Mayonnaise + crown land the payoff. ⑤ red hatband brands the chef. ⑥ tile-internal detail pass — steel diamond-plate + rivets (W2), ice cracks/shine (W3), glowing rock (W4), wood-grain platforms — so surfaces carry texture, not flat color. Verified: no errors, full playthrough, feel unchanged, keyboard + touch both confirmed.</div>
+      <div class="verdict" style="border-left-color:#7fe3ff"><span class="w" style="color:#7fe3ff">Player feedback + PLAY-testing:</span> a real playthrough surfaced (1) ketchup should die in 1 hit — done, and (2) ledges that couldn't be reached. Built two dev tools so critics <b>play</b>, not just screenshot: <b>BB.dev.analyze</b> (jump-arc reachability/solvability BFS) and <b>BB.dev.autoPlay</b> (a bot that plays a stage). The analyzer caught <b>5 stages that were literally unsolvable</b> (platforms placed 4 tiles up when the jump reaches 3) — all fixed; now every stage is provably completable with zero unreachable ledges, and the bot clears all of World 1 with 0 deaths. A play-critic subagent now drives the game for fairness/pacing.</div>
+    </div>
+  </div>
+</div>
+<script>document.getElementById('date').textContent=new Date().toISOString().slice(0,10);</script>
+</body>
+</html>

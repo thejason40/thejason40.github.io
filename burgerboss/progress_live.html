@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Burger Boss — Enemy Redesign · Live</title>
+<style>
+  :root{--bg:#0b0714;--panel:#150f26;--panel2:#1d1533;--ink:#f2eee6;--muted:#9a93b8;
+    --red:#e8231a;--gold:#ffe14d;--cyan:#7fe3ff;--green:#5fd47a;--line:#2a2044;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(120% 80% at 50% -10%,#241a44,#0b0714 60%);
+    color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif;line-height:1.5}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px 20px 90px}
+  h1{font-family:"Courier New",monospace;font-weight:900;letter-spacing:1px;margin:0 0 4px;
+    color:var(--red);text-shadow:2px 2px 0 #7a0f0a,4px 4px 0 #3a0705;font-size:34px}
+  .sub{color:var(--muted);margin:0 0 4px;font-size:14px}
+  .phase{color:var(--gold);font-size:13px;margin:0 0 20px}
+  .pulse{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--green);
+    margin-right:7px;box-shadow:0 0 0 0 rgba(95,212,122,.7);animation:p 1.8s infinite}
+  @keyframes p{0%{box-shadow:0 0 0 0 rgba(95,212,122,.6)}70%{box-shadow:0 0 0 8px rgba(95,212,122,0)}100%{box-shadow:0 0 0 0 rgba(95,212,122,0)}}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:2px;color:var(--gold);margin:22px 0 12px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .grid{display:grid;gap:16px}
+  .pieces{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+  .pc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .pc h3{margin:0 0 6px;font-size:14px;font-weight:700}
+  .pc .meta{font-size:12px;color:var(--muted)}
+  .pc .v{margin-top:8px;font-size:13px;color:var(--ink)}
+  .pc .g{margin-top:6px;font-size:12px;color:var(--gold)}
+  .badge{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+  .pass{background:rgba(95,212,122,.16);color:var(--green)}
+  .wip{background:rgba(255,225,77,.16);color:var(--gold)}
+  .todo{background:rgba(154,147,184,.16);color:var(--muted)}
+  .fail{background:rgba(232,35,26,.18);color:#ff7a70}
+  .shots{grid-template-columns:1fr}
+  .shot{background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
+  .shot img{display:block;width:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+  .shot .cap{padding:7px 10px;font-size:12px;color:var(--muted);background:var(--panel2)}
+  .refrow{display:flex;gap:12px;flex-wrap:wrap}
+  .refrow .shot{flex:0 0 auto;width:180px;margin:0}
+  .refrow .shot img{width:100%;height:auto}
+  .log{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto}
+  .log li{padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px;color:var(--ink)}
+  .log li .t{color:var(--cyan);font-family:monospace;margin-right:8px}
+  .cols{display:grid;grid-template-columns:1.35fr .9fr;gap:18px;align-items:start}
+  @media(max-width:860px){.cols{grid-template-columns:1fr}}
+  .fade{opacity:.55}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>BURGER BOSS</h1>
+  <div class="sub"><span class="pulse"></span><b>Enemy redesign &amp; rebalance</b> — live build/critique loop</div>
+  <div class="phase" id="phase">loading…</div>
+
+  <div class="cols">
+    <div>
+      <h2>Pieces &amp; critic verdicts</h2>
+      <div class="grid pieces" id="pieces"></div>
+
+      <h2>Latest renders (actual gameplay scale)</h2>
+      <div id="shots"></div>
+
+      <h2>Motion strobes (movement &amp; attack)</h2>
+      <div class="sub" style="margin-top:-6px;margin-bottom:10px">Multiple-exposure: faint = earlier, bright = latest · cyan bar = chef · yellow box = telegraph · red line = charge/dash · dots = projectiles · arcs = hops.</div>
+      <div id="strobes"></div>
+    </div>
+    <div>
+      <h2>Show reference</h2>
+      <div class="refrow" id="refs"></div>
+      <h2>Activity log</h2>
+      <div class="panel"><ul class="log" id="log"></ul></div>
+    </div>
+  </div>
+  <div class="sub" style="margin-top:18px" id="updated"></div>
+</div>
+
+<script>
+const badgeClass = s => ({pass:"pass",wip:"wip",fail:"fail"}[s]||"todo");
+async function tick(){
+  let st; try{ st = await (await fetch("progress_state.json?t="+Date.now())).json(); }
+  catch(e){ document.getElementById("phase").textContent="(waiting for state…)"; return; }
+  const bust = "?t="+Date.now();
+  document.getElementById("phase").textContent = st.phase||"";
+  document.getElementById("updated").textContent = "updated "+(st.updated||"");
+
+  document.getElementById("pieces").innerHTML = (st.pieces||[]).map(p=>`
+    <div class="pc ${p.status==='todo'?'fade':''}">
+      <h3>${p.name} <span class="badge ${badgeClass(p.status)}">${p.status}${p.round?(' · r'+p.round):''}</span></h3>
+      ${p.verdict?`<div class="v">${p.verdict}</div>`:''}
+      ${p.gap?`<div class="g">▶ gap: ${p.gap}</div>`:''}
+    </div>`).join("");
+
+  const r = st.renders||{};
+  const order=[["gameplay","Enemy lineup — each on its world background"],
+               ["sizing","Relative sizing vs the ketchup-height minimum"],
+               ["blind","Blind lineup (no labels) — recognition test"],
+               ["zoom","Pixel inspection + animation frames"]];
+  document.getElementById("shots").innerHTML = order.filter(([k])=>r[k]).map(([k,cap])=>`
+    <div class="shot"><img src="${r[k]}${bust}"><div class="cap">${cap}</div></div>`).join("");
+
+  const sb = st.strobes||{};
+  document.getElementById("strobes").innerHTML = Object.keys(sb).map(k=>`
+    <div class="shot"><img src="${sb[k]}${bust}"><div class="cap">${k}</div></div>`).join("");
+
+  document.getElementById("refs").innerHTML = (st.refs||[]).map(src=>`
+    <div class="shot"><img src="${src}${bust}"></div>`).join("");
+
+  document.getElementById("log").innerHTML = (st.log||[]).slice().reverse().map(l=>`
+    <li><span class="t">${l.t||''}</span>${l.msg||''}</li>`).join("");
+}
+tick(); setInterval(tick, 4000);
+</script>
+</body>
+</html>

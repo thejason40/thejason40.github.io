@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Burger Boss — Sprite Lab</title>
+<style>
+  html,body{margin:0;background:#15101f;color:#eee;font-family:monospace}
+  /* hidden stubs core.js expects */
+  #cabinet,#screen-wrap{position:absolute;left:-9999px;top:-9999px}
+  #lab{display:block;margin:12px auto;image-rendering:pixelated;background:#000;border:1px solid #333}
+  #log{font-size:12px;color:#8f8;white-space:pre-wrap;padding:8px}
+</style>
+</head>
+<body>
+  <div id="cabinet"><div id="screen-wrap"><canvas id="game" width="256" height="240"></canvas></div></div>
+  <canvas id="lab" width="1000" height="600"></canvas>
+  <div id="log">lab loading…</div>
+
+  <script src="../js/core.js"></script>
+  <script src="../js/palette.js"></script>
+  <script src="../js/sprites.js"></script>
+  <script src="../js/enemies.js"></script>
+  <script>
+  (function(){
+    "use strict";
+    const BB = window.BB;
+    const CAP = "http://localhost:8124/shot?name=";
+    const log = (m)=>{document.getElementById("log").textContent += "\n"+m;};
+    const LAB = window.LAB = {};
+
+    // Which enemies + which world background best shows each. Frame lists from defs.
+    const ENEMIES = ["ketchup","mustard","pickle","chicken","chilli","fry","egg"];
+    LAB.worldFor = { ketchup:1, mustard:1, pickle:1, chicken:1, chilli:4, fry:2, egg:2 };
+    const NICE = { ketchup:"KETCHUP", mustard:"MUSTARD", pickle:"PICKLE", chicken:"CHICKEN LEG", chilli:"CHILLI", fry:"FRY", egg:"EGG" };
+
+    function frames(kind){
+      const t = BB.ENEMY_TYPES[kind];
+      return (t && t.frames && t.frames.length) ? t.frames : [kind];
+    }
+    function sprSize(name){ const s = BB.spr(name); return s?{w:s.width,h:s.height}:{w:0,h:0}; }
+
+    // ---- world background into rect (representative gameplay ground+sky) ----
+    LAB.bg = function(ctx, world, x, y, w, h, scale){
+      const W = BB.WORLDS[world];
+      const g = ctx.createLinearGradient(0,y,0,y+h);
+      g.addColorStop(0, W.skyTop); g.addColorStop(1, W.skyBot);
+      ctx.fillStyle = g; ctx.fillRect(x,y,w,h);
+      // mid silhouette band
+      ctx.fillStyle = W.mid; ctx.globalAlpha = .55;
+      ctx.fillRect(x, y+h*0.45, w, h*0.30); ctx.globalAlpha = 1;
+      // ground band (bottom ~26%)
+      const gh = Math.round(h*0.26), gy = y+h-gh;
+      ctx.fillStyle = W.groundBody; ctx.fillRect(x, gy, w, gh);
+      ctx.fillStyle = W.groundTop;  ctx.fillRect(x, gy, w, Math.max(3,Math.round(scale)));
+      ctx.fillStyle = W.groundEdge; ctx.fillRect(x, gy+gh-2, w, 2);
+      if (world===4){ // a couple of lava/flame hints for the magma readability test
+        ctx.fillStyle = W.hazard; ctx.fillRect(x, y+h-3, w, 3);
+      }
+      return gy; // ground surface y
+    };
+
+    // draw one enemy sprite (with 1px dark outline) centered horiz at cx, feet at groundY, integer scale
+    LAB.enemy = function(ctx, kind, frameName, cx, groundY, scale, faceLeft){
+      const s = BB.spr(frameName); if(!s) return;
+      const dw = s.width*scale, dh = s.height*scale;
+      const dx = Math.round(cx - dw/2), dy = Math.round(groundY - dh);
+      const sil = BB.sprTint(frameName, "#0d0a16");
+      ctx.imageSmoothingEnabled = false;
+      const put = (img,ox,oy)=>{
+        if(faceLeft){ ctx.save(); ctx.translate(dx+ox+dw, dy+oy); ctx.scale(-1,1); ctx.drawImage(img,0,0,dw,dh); ctx.restore(); }
+        else ctx.drawImage(img, dx+ox, dy+oy, dw, dh);
+      };
+      if(sil){ put(sil,-scale,0); put(sil,scale,0); put(sil,0,-scale); put(sil,0,scale); }
+      put(s,0,0);
+      return {dx,dy,dw,dh};
+    };
+
+    function label(ctx,t,x,y,color){ ctx.fillStyle=color||"#fff"; ctx.font="13px monospace"; ctx.textBaseline="alphabetic"; ctx.fillText(t,x,y); }
+
+    // ---------- SHEETS ----------
+    // Gameplay lineup: each enemy on ITS world bg at gameplay scale, chef silhouette for scale
+    LAB.sheetGameplay = function(scale){
+      scale = scale||4;
+      const list = ENEMIES;
+      const cellW = 150, cellH = 200, cols = list.length, pad=0;
+      const cv = document.createElement("canvas"); cv.width=cols*cellW; cv.height=cellH+34;
+      const ctx = cv.getContext("2d"); ctx.imageSmoothingEnabled=false;
+      ctx.fillStyle="#0b0714"; ctx.fillRect(0,0,cv.width,cv.height);
+      list.forEach((k,i)=>{
+        const x=i*cellW, world=LAB.worldFor[k];
+        const gy = LAB.bg(ctx, world, x, 0, cellW, cellH, scale);
+        // chef for scale (faint)
+        const chef = BB.spr("chef_idle");
+        if(chef){ ctx.globalAlpha=.9; const cw=chef.width*scale, ch=chef.height*scale;
+          ctx.drawImage(chef, Math.round(x+18), Math.round(gy-ch), cw, ch); ctx.globalAlpha=1; }
+        LAB.enemy(ctx, k, frames(k)[0], x+cellW-52, gy, scale, true);
+        label(ctx, NICE[k], x+6, cellH+22, "#ffe14d");
+      });
+      return cv;
+    };
+
+    // Zoom sheet: each enemy, all anim frames, big, on neutral checker
+    LAB.sheetZoom = function(scale){
+      scale = scale||8;
+      const list = ENEMIES;
+      // size rows so the TALLEST sprite never clips
+      let maxH = 0; list.forEach(k=>frames(k).forEach(fn=>{ maxH=Math.max(maxH, sprSize(fn).h); }));
+      const rowH = maxH*scale + 40, cv=document.createElement("canvas");
+      cv.width=820; cv.height=list.length*rowH;
+      const ctx=cv.getContext("2d"); ctx.imageSmoothingEnabled=false;
+      list.forEach((k,i)=>{
+        const y=i*rowH;
+        ctx.fillStyle = (i%2)?"#141019":"#1b1526"; ctx.fillRect(0,y,cv.width,rowH);
+        label(ctx, NICE[k], 12, y+22, "#7fe3ff");
+        const t=BB.ENEMY_TYPES[k]; label(ctx, "hp"+t.hp+" box "+t.w+"x"+t.h, 12, y+40, "#9a93b8");
+        const fr=frames(k); let x=190;
+        fr.forEach((fn)=>{ const s=BB.spr(fn); if(!s)return;
+          const gy=y+rowH-16; LAB.enemy(ctx,k,fn,x+s.width*scale/2,gy,scale,false); x+=s.width*scale+24; });
+      });
+      return cv;
+    };
+
+    // Sizing sheet: all enemies feet-aligned at common baseline, 5x, with ketchup-height reference line + tile grid
+    LAB.sheetSizing = function(scale){
+      scale=scale||5;
+      const list = ENEMIES;
+      const cv=document.createElement("canvas"); cv.width=list.length*120+40; cv.height=360;
+      const ctx=cv.getContext("2d"); ctx.imageSmoothingEnabled=false;
+      ctx.fillStyle="#0b0714"; ctx.fillRect(0,0,cv.width,cv.height);
+      const gy=310;
+      // tile gridlines (16px world tiles at this scale) above baseline
+      ctx.strokeStyle="#2a2044";
+      for(let t=0;t<=3;t++){ const yy=gy-t*16*scale; ctx.beginPath(); ctx.moveTo(0,yy); ctx.lineTo(cv.width,yy); ctx.stroke();
+        label(ctx,(t)+" tile",4,yy-3,"#3f3560"); }
+      // ketchup reference height line
+      const kH = sprSize("ketchup").h; const kY=gy-kH*scale;
+      ctx.strokeStyle="#ffe14d"; ctx.setLineDash([6,4]); ctx.beginPath(); ctx.moveTo(0,kY); ctx.lineTo(cv.width,kY); ctx.stroke(); ctx.setLineDash([]);
+      label(ctx,"ketchup height (min)",cv.width-190,kY-4,"#ffe14d");
+      ctx.strokeStyle="#e8231a"; ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(cv.width,gy); ctx.stroke();
+      list.forEach((k,i)=>{ const cx=40+i*120+40; LAB.enemy(ctx,k,frames(k)[0],cx,gy,scale,false);
+        const sz=sprSize(frames(k)[0]); label(ctx,NICE[k],40+i*120,gy+22,"#fff");
+        label(ctx,sz.w+"x"+sz.h,40+i*120,gy+40,"#9a93b8"); });
+      return cv;
+    };
+
+    // Blind lineup: enemies at gameplay scale on a NEUTRAL bg, no labels, given order (letters A..)
+    LAB.sheetBlind = function(order, scale){
+      scale=scale||4; order=order||ENEMIES.slice();
+      const cellW=140,cellH=190, cv=document.createElement("canvas");
+      cv.width=order.length*cellW; cv.height=cellH+30;
+      const ctx=cv.getContext("2d"); ctx.imageSmoothingEnabled=false;
+      ctx.fillStyle="#5a5a66"; ctx.fillRect(0,0,cv.width,cv.height); // neutral grey
+      order.forEach((k,i)=>{ const x=i*cellW; const gy=cellH-20;
+        ctx.fillStyle="#43434e"; ctx.fillRect(x,gy,cellW,cellH-gy+30);
+        LAB.enemy(ctx,k,frames(k)[0],x+cellW/2,gy,scale,false);
+        label(ctx, String.fromCharCode(65+i), x+cellW/2-4, cellH+22, "#fff"); });
+      return cv;
+    };
+
+    LAB.save = function(cv, name){
+      return fetch(CAP+encodeURIComponent(name),{method:"POST",body:cv.toDataURL()})
+        .then(()=>log("saved "+name)).catch(e=>log("save FAIL "+name+" "+e));
+    };
+
+    // Render + save the standard set. Returns a promise.
+    LAB.saveAll = function(tag){
+      tag = tag?("_"+tag):"";
+      const jobs = [
+        ["gameplay"+tag, LAB.sheetGameplay(4)],
+        ["zoom"+tag, LAB.sheetZoom(9)],
+        ["sizing"+tag, LAB.sheetSizing(5)],
+        ["blind"+tag, LAB.sheetBlind(["ketchup","mustard","pickle","chicken","chilli"],4)],
+      ];
+      // preview last one on the visible canvas
+      const view=document.getElementById("lab"), vx=view.getContext("2d");
+      const g=jobs[0][1]; view.width=g.width; view.height=g.height; vx.imageSmoothingEnabled=false; vx.drawImage(g,0,0);
+      return Promise.all(jobs.map(([n,cv])=>LAB.save(cv,n))).then(()=>log("saveAll done"+tag));
+    };
+
+    // single-enemy zoom (for per-piece critics)
+    LAB.saveOne = function(kind, tag){
+      tag=tag||"";
+      const scale=9; const fr=frames(kind);
+      let maxH=0; fr.forEach(fn=>maxH=Math.max(maxH,sprSize(fn).h));
+      const cv=document.createElement("canvas");
+      cv.width=Math.max(300,fr.length*(sprSize(fr[0]).w*scale+30)+40);
+      cv.height=maxH*scale+50;  // never clip the top of tall sprites
+      const ctx=cv.getContext("2d"); ctx.imageSmoothingEnabled=false;
+      ctx.fillStyle="#1b1526"; ctx.fillRect(0,0,cv.width,cv.height);
+      let x=20; fr.forEach(fn=>{ const s=BB.spr(fn); const gy=cv.height-25; LAB.enemy(ctx,kind,fn,x+s.width*scale/2,gy,scale,false); x+=s.width*scale+30; });
+      return LAB.save(cv, "one_"+kind+(tag?("_"+tag):""));
+    };
+
+    window.addEventListener("load", ()=>{
+      log("BB sprites: "+BB.sprList().length+"  enemies: "+Object.keys(BB.ENEMY_TYPES).join(","));
+      if (location.hash === "#auto") LAB.saveAll();
+    });
+    log("lab ready. LAB.saveAll('tag'), LAB.saveOne('pickle')");
+  })();
+  </script>
+</body>
+</html>
